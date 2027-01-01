@@ -64,9 +64,9 @@ export default function TopBar({ online, weather, onOpenSettings, onOpenDrawer }
         </span>
         <span
           className="hidden select-none rounded-full border border-white/10 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-slate-300 sm:inline-block"
-          title="JARVIS ürün sürümü (v11)"
+          title="JARVIS ürün sürümü (v12)"
         >
-          v11
+          v12
         </span>
         <span
           className="hidden items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider sm:inline-flex"
