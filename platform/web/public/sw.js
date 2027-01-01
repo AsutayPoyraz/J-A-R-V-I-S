@@ -1,14 +1,14 @@
 /* JARVIS PWA service worker (Faz 2).
-   - Statik kabuk (/, /assets/*): cache-first + arka planda güncelleme.
+   - Sayfalar ağ öncelikli, statik varlıklar cache-first.
    - /api ve /ws: asla önbelleklenmez (canlı veri); çevrimdışında başarısız olur,
      UI zaten offline durumuna düşer.
 */
-const CACHE = "jarvis-shell-v1";
+const CACHE = 'jarvis-shell-v1';
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) => Promise.all(SHELL.map(async (path) => (await c.match(path)) || c.add(new Request(path, { cache: 'reload' }))))).then(() => self.skipWaiting())
   );
 });
 
@@ -26,15 +26,22 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.pathname.startsWith("/api") || url.pathname.startsWith("/ws")) return;
 
-  // Statik varlıklar: cache-first, miss ise ağa düş ve önbelleğe yaz.
+  // Sayfa kabuğunda önce ağ, çevrimdışında son önbellek.
+   if (event.request.mode === 'navigate' && url.origin === self.location.origin) {
+      event.respondWith(fetch(event.request, { cache: 'no-store' }).then(async (resp) => {
+         if (resp.ok) await caches.open(CACHE).then((c) => c.put('/', resp.clone())).catch(() => {});
+         return resp;
+      }).catch(async () => (await caches.match('/')) || Response.error()));
+      return;
+   }
+   // Statik varlıklar: cache-first, miss ise ağa düş ve önbelleğe yaz.
   event.respondWith(
     caches.match(event.request).then((hit) => {
       if (hit) return hit;
       return fetch(event.request)
-        .then((resp) => {
+        .then(async (resp) => {
           if (resp.ok && url.origin === self.location.origin) {
-            const copy = resp.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, copy));
+            await caches.open(CACHE).then((c) => c.put(event.request, resp.clone())).catch(() => {});
           }
           return resp;
         })
