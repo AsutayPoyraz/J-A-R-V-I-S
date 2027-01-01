@@ -29,6 +29,7 @@ const MAX_CLIENT_MESSAGES = 200;
 
 export function useJarvis() {
   const [online, setOnline] = useState(false);
+  const [connectionChecked, setConnectionChecked] = useState(false);
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [integrations, setIntegrations] = useState<
@@ -71,6 +72,7 @@ export function useJarvis() {
   const [dailySummary, setDailySummary] = useState<string | null>(null);
 
   const markOnline = useCallback((value: boolean) => {
+    setConnectionChecked(true);
     if (value) offlineNoteShown.current = false;
     onlineRef.current = value;
     setOnline(value);
@@ -233,7 +235,8 @@ export function useJarvis() {
 
   // Çevrimdışı bilgi mesajı (istemci tarafında, DB'ye yazılmaz; i18n'den gelir)
   useEffect(() => {
-    if (!online && !offlineNoteShown.current) {
+    if (online) setMessages((prev) => prev.filter((message) => !String(message.id).startsWith("offline-")));
+    if (connectionChecked && !online && !offlineNoteShown.current) {
       offlineNoteShown.current = true;
       setMessages((prev) => [...prev.slice(-(MAX_CLIENT_MESSAGES - 1)),
         {
@@ -244,7 +247,7 @@ export function useJarvis() {
         },
       ]);
     }
-  }, [online]);
+  }, [online, connectionChecked]);
 
   // ── Hava durumu: yükle + 10 dk'da bir yenile ──
   // Prompt 0 item 6: tarayıcı Geolocation → koordinattan şehir. İzin reddi
